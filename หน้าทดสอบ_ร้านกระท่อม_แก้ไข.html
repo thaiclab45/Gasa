@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#2D5A3F">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="เรือนกระท่อม">
+    <meta name="description" content="ระบบบันทึกรายรับ-รายจ่าย นำเข้า นำออก คงเหลือ และคำนวณกำไร ร้านกระท่อม">
+    <title>เรือนกระท่อม - ระบบบันทึกรายรับ-รายจ่าย & กำไร</title>
+    <meta name="claude:search" content="หน้าทดสอบแอปบันทึกรายรับ-รายจ่ายร้าน บันทึกนำเข้า ขายออก คงเหลือ และดูกำไรรายวันหรือ 7 วัน ธีมเรือนไทยสีเขียว ข้อมูลเก็บในเบราว์เซอร์ของผู้ใช้">
+    <!-- Dynamic PWA Icon & Manifest (Ready for APK Packaging) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232D5A3F'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='100'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232D5A3F'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='100'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Kanit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js for Profit Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Kanit', 'sans-serif'],
+                    },
+                    colors: {
+                        thai: {
+                            cream: '#F9F6F0',      // พื้นหลังครีมอุ่นๆ
+                            card: '#FFFFFF',       // การ์ดสีขาวนวล
+                            leaf: '#2D5A3F',       // เขียวใบกระท่อมเข้ม
+                            leafLight: '#4A7C59',  // เขียวใบไม้กลาง
+                            leafSoft: '#E8F1EB',   // เขียวอ่อนพาสเทล
+                            wood: '#6B4423',       // น้ำตาลไม้สัก
+                            woodDark: '#4A2E16',   // น้ำตาลไม้เข้ม
+                            woodLight: '#A47551',  // น้ำตาลไม้อ่อน
+                            gold: '#D4A359',       // สีทองไทยๆ
+                            redSoft: '#FCEAEA',    // แดงอ่อนสำหรับรายจ่าย
+                            redText: '#B9382C',    // แดงอิฐ
+                        }
+                    },
+                    boxShadow: {
+                        'thai': '0 4px 20px -2px rgba(107, 68, 35, 0.08)',
+                        'thai-lg': '0 10px 25px -3px rgba(45, 90, 63, 0.12)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F9F6F0;
+            background-image: radial-gradient(#E5DEC9 0.75px, transparent 0.75px);
+            background-size: 20px 20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Hide scrollbars for horizontal carousels while keeping scrollability */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Custom Range Slider styled like Bamboo / Wood */
+        input[type=range].thai-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range].thai-slider:focus {
+            outline: none;
+        }
+        input[type=range].thai-slider::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #E2DACD;
+            border-radius: 999px;
+        }
+        input[type=range].thai-slider::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #2D5A3F;
+            border: 3px solid #F9F6F0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -8px;
+            transition: transform 0.1s ease;
+        }
+        input[type=range].thai-slider.expense-slider::-webkit-slider-thumb {
+            background: #B9382C;
+        }
+        input[type=range].thai-slider::-webkit-slider-thumb:active {
+            transform: scale(1.15);
+        }
+
+        /* Subtle Thai House border accent */
+        .thai-header-pattern {
+            background: linear-gradient(135deg, #2D5A3F 0%, #1F402C 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .thai-header-pattern::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #6B4423, #D4A359, #6B4423);
+        }
+
+        /* Smooth animations */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        /* Print styles for instant receipt/report printing */
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding-bottom: 0 !important;
+            }
+            header,
+            #toast,
+            #category-tabs,
+            #product-carousel,
+            button,
+            .fixed {
+                display: none !important;
+            }
+            main {
+                max-width: 100% !important;
+                margin-top: 0 !important;
+                padding: 0 !important;
+            }
+            section {
+                box-shadow: none !important;
+                border: 1px solid #d6d3d1 !important;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans text-stone-800 pb-24 md:pb-12">
+<div style="background:#B45309;color:#fff;text-align:center;font-size:13px;padding:6px">หน้าทดสอบ — ข้อมูลแยกจากแอปจริง</div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300">
+        <div class="bg-thai-woodDark text-thai-cream px-5 py-2.5 rounded-full shadow-lg flex items-center gap-2 text-sm font-medium border border-thai-gold/40">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-msg">บันทึกเรียบร้อย</span>
+        </div>
+    </div>
+
+    <!-- Header (Thai House Theme) -->
+    <header class="thai-header-pattern text-thai-cream px-4 pt-5 pb-6 rounded-b-[2rem] shadow-thai-lg sticky top-0 z-30">
+        <div class="max-w-2xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-thai-gold/50 text-2xl shadow-inner">
+                    🌿
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide flex items-center gap-2">
+                        เรือนกระท่อม
+                        <span class="text-[10px] font-medium bg-thai-gold/25 text-thai-gold px-2 py-0.5 rounded-full border border-thai-gold/40">Thai House</span>
+                    </h1>
+                    <p class="text-xs text-emerald-100/80" id="current-date-label">กำลังโหลดวันที่...</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openResetModal()" id="sync-badge" class="px-2.5 py-1.5 rounded-full bg-white/15 text-[11px] text-emerald-50" title="สถานะการซิงค์">📱 ในเครื่อง</button>
+                <!-- Instant Print Button -->
+                <button onclick="printReport()" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-emerald-50 border border-white/20" title="สั่งปริ้นท์รายงานทันที">
+                    <i data-lucide="printer" class="w-5 h-5"></i>
+                </button>
+                <!-- Install App / APK-Ready Button -->
+                <button id="install-app-btn" onclick="triggerInstallApp()" class="p-2.5 rounded-xl bg-thai-gold/90 hover:bg-thai-gold active:scale-95 transition text-thai-woodDark border border-amber-200/60" title="ติดตั้งแอปลงเครื่อง (Android / iOS)">
+                    <i data-lucide="smartphone" class="w-5 h-5"></i>
+                </button>
+                <!-- Members Button -->
+                <button onclick="openMembersModal()" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-emerald-50 border border-white/20" title="จัดการสมาชิก / แต้มสะสม">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                </button>
+                <button onclick="openResetModal()" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-emerald-50" title="จัดการข้อมูล">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+        <!-- Top Header Import / Export / Balance Summary Columns -->
+        <div class="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3.5 pt-3 border-t border-white/15">
+            <!-- นำเข้าสินค้า -->
+            <div class="bg-white/10 backdrop-blur-sm border border-amber-300/35 rounded-2xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="check-header-import" checked class="w-4 h-4 rounded accent-amber-400 cursor-pointer" onchange="toggleHeaderQuickBox('import')">
+                        <span class="text-xs font-semibold text-amber-100">นำเข้าสินค้า</span>
+                    </label>
+                    <span id="header-import" class="text-sm font-bold text-white">฿0</span>
+                </div>
+                <div id="quick-box-import" class="flex items-center gap-1.5">
+                    <input type="text" id="quick-import-input" placeholder="เช่น ใบสด 250 หรือ 250" onkeydown="if(event.key==='Enter') saveHeaderQuickTx('import')" class="w-full px-2.5 py-1.5 rounded-xl bg-white/95 text-stone-800 placeholder-stone-400 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-300">
+                    <button type="button" id="mic-btn-import" onclick="startVoiceInput('import')" class="shrink-0 p-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-amber-100 border border-amber-200/40 active:scale-95 transition" title="พูดชื่อสินค้าและยอดนำเข้า">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="saveHeaderQuickTx('import')" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold active:scale-95 transition">
+                        บันทึก
+                    </button>
+                </div>
+            </div>
+            <!-- นำออกสินค้า / ขายหน้าร้าน -->
+            <div class="bg-white/10 backdrop-blur-sm border border-emerald-300/35 rounded-2xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="check-header-export" checked class="w-4 h-4 rounded accent-emerald-400 cursor-pointer" onchange="toggleHeaderQuickBox('export')">
+                        <span class="text-xs font-semibold text-emerald-100">นำออกสินค้า (ขายหน้าร้าน)</span>
+                    </label>
+                    <span id="header-export" class="text-sm font-bold text-white">฿0</span>
+                </div>
+                <div id="quick-box-export" class="flex items-center gap-1.5">
+                    <input type="text" id="quick-export-input" placeholder="เช่น โค้ก 20 หรือ 100" onkeydown="if(event.key==='Enter') saveHeaderQuickTx('export')" class="w-full px-2.5 py-1.5 rounded-xl bg-white/95 text-stone-800 placeholder-stone-400 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-300">
+                    <button type="button" id="mic-btn-export" onclick="startVoiceInput('export')" class="shrink-0 p-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-emerald-100 border border-emerald-200/40 active:scale-95 transition" title="พูดชื่อสินค้าและยอดขายหน้าร้าน">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="saveHeaderQuickTx('export')" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold active:scale-95 transition">
+                        บันทึก
+                    </button>
+                </div>
+            </div>
+            <!-- รายการคงเหลือ (นำเข้า - นำออก) -->
+            <div class="bg-white/10 backdrop-blur-sm border border-sky-300/35 rounded-2xl p-2.5 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-sky-100 flex items-center gap-1.5">
+                        <i data-lucide="scale" class="w-3.5 h-3.5 text-sky-200"></i>
+                        ขาย − นำเข้า
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="header-remaining" class="text-sm font-bold text-white">฿0</span>
+                        <button type="button" onclick="readRemainingSummaryTTS()" class="shrink-0 px-2 py-1 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-[10px] font-bold flex items-center gap-1 active:scale-95 transition" title="กดเพื่อฟังเสียงสรุปยอดคงเหลือ">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                            <span>ฟัง</span>
+                        </button>
+                    </div>
+                </div>
+                <p id="stock-latest" class="text-[11px] text-sky-100 leading-snug"></p>
+                <div id="quick-box-remaining" class="flex items-center gap-1.5">
+                    <input type="text" id="quick-remaining-input" placeholder="เช่น ใบสดคงเหลือ 100" onkeydown="if(event.key==='Enter') saveHeaderQuickTx('remaining')" class="w-full px-2.5 py-1.5 rounded-xl bg-white/95 text-stone-800 placeholder-stone-400 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-300">
+                    <button type="button" id="mic-btn-remaining" onclick="startVoiceInput('remaining')" class="shrink-0 p-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-sky-100 border border-sky-200/40 active:scale-95 transition" title="พูดเพื่อบันทึกรายการคงเหลือ">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="saveHeaderQuickTx('remaining')" class="shrink-0 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold active:scale-95 transition flex items-center gap-1" title="เซฟรายการคงเหลือ">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span>เซฟ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto px-4 mt-5 space-y-6">
+
+        <!-- Dashboard Summary Section -->
+        <section class="bg-thai-card rounded-3xl p-4 sm:p-5 shadow-thai border border-stone-200/70">
+            <!-- Toggle Tabs: Daily / Weekly -->
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-sm font-semibold text-thai-wood flex items-center gap-1.5">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-thai-leaf"></i>
+                    สรุปผลกำไร
+                </h2>
+                <div class="flex items-center gap-2">
+                    <button onclick="openCostBillModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 flex items-center gap-1 transition active:scale-95" title="ดูบิลต้นทุน">
+                        <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                        <span>บิลต้นทุน</span>
+                    </button>
+                    <div class="bg-thai-cream p-1 rounded-xl flex items-center border border-stone-200/80">
+                        <button id="tab-daily" onclick="switchView('daily')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-thai-leaf text-white shadow-sm">
+                            รายวัน
+                        </button>
+                        <button id="tab-weekly" onclick="switchView('weekly')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-thai-wood hover:bg-stone-200/50">
+                            รายสัปดาห์ (7 วัน)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Summary KPI Cards: นำเข้า, ขายออก, ค่าใช้จ่าย, บวกกำไร -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-4">
+                <!-- Import / Stock-in Card -->
+                <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl p-3 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-amber-800">นำเข้า (สต็อก)</span>
+                        <span class="w-5 h-5 rounded-full bg-amber-200/60 flex items-center justify-center">
+                            <i data-lucide="package-plus" class="w-3 h-3 text-amber-800"></i>
+                        </span>
+                    </div>
+                    <p class="text-base sm:text-lg font-bold text-amber-900 mt-1.5 tracking-tight" id="kpi-import">฿0</p>
+                </div>
+
+                <!-- Revenue / Sales Out Card -->
+                <div class="bg-thai-leafSoft/70 border border-thai-leaf/15 rounded-2xl p-3 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-thai-leaf">ขายออก (รายรับ)</span>
+                        <span class="w-5 h-5 rounded-full bg-thai-leaf/10 flex items-center justify-center">
+                            <i data-lucide="trending-up" class="w-3 h-3 text-thai-leaf"></i>
+                        </span>
+                    </div>
+                    <p class="text-base sm:text-lg font-bold text-thai-leaf mt-1.5 tracking-tight" id="kpi-income">฿0</p>
+                </div>
+
+                <!-- Expense Card -->
+                <div class="bg-thai-redSoft/80 border border-thai-redText/15 rounded-2xl p-3 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-thai-redText">ค่าใช้จ่าย</span>
+                        <span class="w-5 h-5 rounded-full bg-thai-redText/10 flex items-center justify-center">
+                            <i data-lucide="trending-down" class="w-3 h-3 text-thai-redText"></i>
+                        </span>
+                    </div>
+                    <p class="text-base sm:text-lg font-bold text-thai-redText mt-1.5 tracking-tight" id="kpi-expense">฿0</p>
+                </div>
+
+                <!-- Net Profit Card -->
+                <div class="bg-gradient-to-br from-thai-wood to-thai-woodDark text-thai-cream rounded-2xl p-3 flex flex-col justify-between shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-thai-gold">บวกกำไร</span>
+                        <span class="w-5 h-5 rounded-full bg-thai-gold/20 flex items-center justify-center">
+                            <i data-lucide="wallet" class="w-3 h-3 text-thai-gold"></i>
+                        </span>
+                    </div>
+                    <p class="text-base sm:text-lg font-bold text-white mt-1.5 tracking-tight" id="kpi-profit">฿0</p>
+                </div>
+            </div>
+
+            <!-- Formula & Balance Verification Box -->
+            <div id="formula-check-box" class="bg-thai-cream/90 border border-stone-200/80 rounded-2xl p-3.5 mb-4 space-y-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-thai-woodDark flex items-center gap-1.5">
+                        <i data-lucide="calculator" class="w-4 h-4 text-thai-leaf"></i>
+                        สูตรคำนวณตรวจสอบยอด
+                    </span>
+                    <span id="formula-match-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-thai-leafSoft text-thai-leaf border border-thai-leaf/20">
+                        ✅ ยอดสุทธิตรงกัน
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                    <div class="bg-white rounded-xl p-2.5 border border-stone-200/70">
+                        <p class="text-[10px] text-stone-500">ขายออกไปกี่บาท</p>
+                        <p class="text-sm font-bold text-thai-leaf mt-0.5" id="formula-sold">฿0</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-2.5 border border-stone-200/70">
+                        <p class="text-[10px] text-stone-500">ส่วนต่าง (ขายออก − นำเข้า)</p>
+                        <p class="text-sm font-bold text-amber-800 mt-0.5" id="formula-stock-remain">฿0</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-2.5 border border-thai-gold/60 shadow-xs">
+                        <p class="text-[10px] text-thai-wood font-semibold">ยอดสุทธิคงเหลือ</p>
+                        <p class="text-sm font-bold text-thai-woodDark mt-0.5" id="formula-net-check">฿0</p>
+                    </div>
+                </div>
+                <div id="formula-equation-text" class="text-[11px] text-stone-700 bg-white/85 rounded-xl px-3 py-2 border border-dashed border-stone-300 font-medium space-y-1">
+                    <p>• ขายออก ฿0 − (นำเข้า ฿0 + ค่าใช้จ่าย ฿0) = กำไรสุทธิ ฿0</p>
+                    <p>• ส่วนต่าง (ขายออก − นำเข้า) = ฿0</p>
+                </div>
+            </div>
+
+            <!-- Profit Chart -->
+            <div class="bg-white/70 rounded-2xl p-3 border border-stone-200/70">
+                <p id="chart-subtitle" class="text-[11px] text-stone-500 mb-2 font-medium">เปรียบเทียบนำเข้า ขายออก ค่าใช้จ่าย และบวกกำไรวันนี้</p>
+                <div class="relative h-44 w-full">
+                    <canvas id="profitChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Category Horizontal Scroll Selector -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between px-1 gap-2 flex-wrap">
+                <h2 class="text-base font-bold text-thai-woodDark flex items-center gap-2">
+                    <span>🧺</span> เลือกหมวดหมู่สินค้า / รายจ่าย
+                </h2>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="openAddColumnModal()" class="px-2.5 py-1.5 rounded-xl bg-thai-leaf text-white text-[11px] font-semibold hover:bg-thai-leafLight active:scale-95 transition flex items-center gap-1 shadow-sm">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มคอลัมน์ใหม่
+                    </button>
+                    <button onclick="resetCatalogToZero()" class="px-2.5 py-1.5 rounded-xl bg-thai-redSoft text-thai-redText text-[11px] font-semibold hover:bg-red-100 active:scale-95 transition flex items-center gap-1 border border-red-200">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> รีเซ็ตเป็น 0
+                    </button>
+                </div>
+            </div>
+
+            <!-- Horizontal Category Pills Carousel -->
+            <div id="category-tabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 snap-x">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Horizontal Product Cards Carousel -->
+            <div id="product-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-3 -mx-4 px-4 snap-x pt-1">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- Recent History Section -->
+        <section class="bg-thai-card rounded-3xl p-4 sm:p-5 shadow-thai border border-stone-200/70">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-thai-woodDark flex items-center gap-2">
+                    <i data-lucide="history" class="w-4 h-4 text-thai-woodLight"></i>
+                    รายการล่าสุด <span id="history-count" class="text-xs font-normal text-stone-400">(0)</span>
+                </h2>
+                <button onclick="openCustomModal()" class="text-xs font-semibold text-thai-leaf hover:underline flex items-center gap-1">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> เพิ่มรายการเอง
+                </button>
+            </div>
+
+            <div id="transaction-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Floating Quick Add Button (Bottom Center for Easy One-Hand Thumb Use) -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-full max-w-2xl px-4 pointer-events-none flex justify-center">
+        <button onclick="openCustomModal()" class="pointer-events-auto bg-thai-leaf hover:bg-thai-leafLight text-white px-6 py-3.5 rounded-full shadow-thai-lg border-2 border-thai-gold/40 flex items-center gap-2.5 font-semibold text-sm active:scale-95 transition-all">
+            <i data-lucide="plus" class="w-5 h-5"></i>
+            <span>บันทึกรายการด่วน</span>
+        </button>
+    </div>
+
+    <!-- Login Page -->
+    <div id="login-page" class="fixed inset-0 z-40 bg-thai-cream overflow-y-auto hidden">
+        <div class="min-h-full flex items-center justify-center p-5">
+            <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-thai-lg border border-stone-200 space-y-3">
+                <div class="text-center">
+                    <p class="text-4xl mb-1">🌿</p>
+                    <h2 class="text-xl font-bold text-thai-woodDark">เรือนกระท่อม</h2>
+                    <p id="login-hint" class="text-xs text-stone-500 mt-1">เข้าสู่ระบบเพื่อซิงค์ข้อมูลร้าน</p>
+                </div>
+                <div id="sync-setup" class="space-y-2">
+                    <p class="text-xs text-stone-600">ตั้งค่าครั้งแรกของเครื่องนี้</p>
+                    <textarea id="fb-config" rows="5" placeholder="วาง firebaseConfig จาก Firebase Console" class="w-full text-xs p-3 rounded-xl border border-stone-200 bg-thai-cream"></textarea>
+                    <button onclick="saveFirebaseConfig()" class="w-full py-3 rounded-xl bg-thai-wood text-white text-sm font-bold">บันทึกการตั้งค่า</button>
+                </div>
+                <form id="sync-login" class="hidden space-y-2" onsubmit="event.preventDefault(); if (window.syncSignIn) syncSignIn(); else showToast('กำลังเชื่อมต่อ ลองอีกครั้ง')">
+                    <input type="email" id="sync-email" required autocomplete="username" placeholder="อีเมลของร้าน" class="w-full text-base p-3 rounded-xl border border-stone-200 bg-thai-cream">
+                    <input type="password" id="sync-password" required autocomplete="current-password" placeholder="รหัสผ่าน" class="w-full text-base p-3 rounded-xl border border-stone-200 bg-thai-cream">
+                    <button type="submit" class="w-full py-3 rounded-xl bg-thai-leaf text-white text-sm font-bold">เข้าสู่ระบบ</button>
+                </form>
+                <button onclick="skipLogin()" class="w-full text-xs text-stone-500 underline py-1">ใช้งานโดยยังไม่ซิงค์</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Dialog -->
+    <div id="confirm-modal" class="fixed inset-0 bg-stone-900/60 z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-thai-cream w-full max-w-xs rounded-3xl p-5 shadow-2xl text-center">
+            <p id="confirm-msg" class="text-sm font-semibold text-thai-woodDark mb-4 break-words"></p>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="answerConfirm(false)" class="py-3 rounded-xl bg-stone-200 text-stone-700 text-sm font-bold">ยกเลิก</button>
+                <button onclick="answerConfirm(true)" class="py-3 rounded-xl bg-thai-redText text-white text-sm font-bold">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Sheet / Modal for Selected Product (Quantity Slider & Instant Save) -->
+    <div id="item-modal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'item-modal')">
+        <div class="bg-thai-cream w-full max-w-md rounded-t-[2rem] sm:rounded-3xl p-5 shadow-2xl animate-slide-up border-t-4 border-thai-leaf" id="item-modal-content">
+            <div class="w-12 h-1.5 bg-stone-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+            
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div id="modal-emoji" class="w-14 h-14 rounded-2xl bg-white shadow-sm border border-stone-200 flex items-center justify-center text-3xl">
+                        🌿
+                    </div>
+                    <div>
+                        <span id="modal-category" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-thai-leafSoft text-thai-leaf">ใบกระท่อมสด</span>
+                        <h3 id="modal-title" class="text-lg font-bold text-thai-woodDark mt-0.5">ใบสด 1 มัด</h3>
+                        <p class="text-xs text-stone-500">ราคาหน่วยละ <span id="modal-unit-price" class="font-semibold text-stone-700">฿100</span> / <span id="modal-unit-name">มัด</span></p>
+                    </div>
+                </div>
+                <button onclick="closeItemModal()" class="p-2 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Quantity Slider Control -->
+            <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium text-stone-600">เลื่อนปรับจำนวน</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="adjustModalQty(-1)" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 font-bold text-lg flex items-center justify-center text-stone-700 active:scale-90 transition">-</button>
+                        <span id="modal-qty-display" class="text-xl font-bold text-thai-woodDark min-w-[3rem] text-center">1</span>
+                        <button onclick="adjustModalQty(1)" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 font-bold text-lg flex items-center justify-center text-stone-700 active:scale-90 transition">+</button>
+                    </div>
+                </div>
+                <input type="range" id="modal-qty-slider" min="1" max="50" value="1" class="thai-slider" oninput="updateModalCalculation()">
+                <div class="flex justify-between text-[11px] text-stone-400 px-1">
+                    <span>1</span>
+                    <span>15</span>
+                    <span>30</span>
+                    <span>50</span>
+                </div>
+            </div>
+
+            <!-- Editable Unit Price (Optional for fluctuating costs/prices) -->
+            <div class="mt-3 flex items-center justify-between bg-white/70 rounded-xl px-4 py-2.5 border border-stone-200/70">
+                <label for="modal-custom-price" class="text-xs font-medium text-stone-600">แก้ไขราคาต่อหน่วย (ถ้ามี)</label>
+                <div class="flex items-center gap-1">
+                    <span class="text-xs text-stone-400">฿</span>
+                    <input type="number" id="modal-custom-price" class="w-24 text-right font-semibold text-sm bg-transparent border-b border-stone-300 focus:border-thai-leaf focus:outline-none py-0.5" oninput="updateModalCalculation()">
+                </div>
+            </div>
+
+            <!-- Total & Confirm Save Button -->
+            <div class="mt-4 pt-3 border-t border-stone-200/80 flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-[11px] text-stone-500">ยอดรวมทั้งหมด</p>
+                    <p id="modal-total-price" class="text-2xl font-bold text-thai-leaf">฿0</p>
+                </div>
+                <button id="modal-save-btn" onclick="confirmSaveItem()" class="flex-1 bg-thai-leaf hover:bg-thai-leafLight text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg active:scale-95 transition flex items-center justify-center gap-2">
+                    <i data-lucide="check" class="w-5 h-5"></i>
+                    <span>บันทึกรายการ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Entry Modal (Add Custom Income or Expense) -->
+    <div id="custom-modal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'custom-modal')">
+        <div class="bg-thai-cream w-full max-w-md rounded-t-[2rem] sm:rounded-3xl p-5 shadow-2xl animate-slide-up border-t-4 border-thai-wood">
+            <div class="w-12 h-1.5 bg-stone-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-thai-woodDark flex items-center gap-2">
+                    <span>📝</span> บันทึกรายการกำหนดเอง
+                </h3>
+                <button onclick="closeCustomModal()" class="p-2 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Type Toggle -->
+            <div class="grid grid-cols-2 gap-2 bg-stone-200/60 p-1 rounded-2xl mb-4">
+                <button id="custom-type-income" onclick="setCustomType('income')" class="py-2.5 rounded-xl text-sm font-bold transition bg-thai-leaf text-white shadow-sm">
+                    + รายรับ (ขาย)
+                </button>
+                <button id="custom-type-expense" onclick="setCustomType('expense')" class="py-2.5 rounded-xl text-sm font-bold transition text-stone-600">
+                    - รายจ่าย (ต้นทุน)
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-medium text-stone-600 mb-1 block">ชื่อรายการ</label>
+                    <input type="text" id="custom-name" placeholder="เช่น ค่าส่งของ, ขายเหมาใบสด..." class="w-full px-4 py-3 rounded-xl bg-white border border-stone-200 focus:border-thai-leaf focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-stone-600 mb-1 block">จำนวนเงิน (บาท)</label>
+                    <input type="number" id="custom-amount" placeholder="0" min="1" class="w-full px-4 py-3 rounded-xl bg-white border border-stone-200 focus:border-thai-leaf focus:outline-none text-lg font-bold text-thai-woodDark">
+                </div>
+            </div>
+
+            <button onclick="saveCustomTransaction()" class="w-full mt-5 bg-thai-wood hover:bg-thai-woodDark text-white font-bold py-3.5 rounded-2xl shadow-lg active:scale-95 transition">
+                บันทึกยอดทันที
+            </button>
+        </div>
+    </div>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="reset-modal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'reset-modal')">
+        <div class="bg-thai-cream w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-3xl p-5 shadow-2xl animate-fade-in text-center border border-stone-200">
+            <div class="w-12 h-12 rounded-full bg-thai-leafSoft text-thai-leaf mx-auto flex items-center justify-center mb-3">
+                <i data-lucide="refresh-cw" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-bold text-thai-woodDark">จัดการข้อมูล & สำรองข้อมูล</h3>
+            <p class="text-xs text-stone-500 mt-1 mb-4">ย้ายไปเครื่องอื่นด้วยรหัสสำรองหรือไฟล์</p>
+            
+            <!-- Sync / Backup Section -->
+            <div class="bg-white rounded-2xl p-3 border border-stone-200/80 mb-3 space-y-2 text-left">
+                <p class="text-[11px] font-semibold text-thai-wood px-1">ซิงค์ข้ามเครื่อง (Firebase)</p>
+                <p id="sync-status" class="text-[11px] font-semibold px-1 text-stone-500">ยังไม่ได้ตั้งค่า</p>
+                <button id="sync-open" onclick="openLoginPage()" class="w-full py-2 rounded-xl bg-thai-leaf text-white text-xs font-semibold">ไปหน้าล็อกอิน</button>
+                <button id="sync-logout" onclick="syncSignOut()" class="hidden w-full py-2 rounded-xl bg-stone-100 text-xs font-semibold">ออกจากระบบ</button>
+                <button id="sync-reset" onclick="clearFirebaseConfig()" class="hidden w-full text-[10px] text-stone-400 underline">เปลี่ยนการตั้งค่า Firebase</button>
+                <p class="text-[11px] font-semibold text-thai-wood px-1 pt-2 border-t border-stone-100">สำรอง / ย้ายเครื่อง</p>
+                <p class="text-[10px] text-stone-500 px-1">ควรสำรองไว้เป็นระยะ แม้เปิดซิงค์แล้ว</p>
+                <button onclick="showBackupCode()" class="w-full py-2 px-3 rounded-xl bg-thai-leaf text-white font-semibold text-xs">แสดงรหัสสำรอง</button>
+                <textarea id="backup-code-output" rows="3" readonly class="hidden w-full text-[11px] p-2 rounded-xl border border-stone-200 bg-thai-cream"></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="exportDataFile()" class="py-2 px-3 rounded-xl bg-thai-leaf text-white font-semibold text-xs hover:bg-thai-leafLight transition flex items-center justify-center gap-1.5 active:scale-95">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> ส่งออกไฟล์
+                    </button>
+                    <label class="py-2 px-3 rounded-xl bg-thai-wood text-white font-semibold text-xs hover:bg-thai-woodDark transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> นำเข้าไฟล์
+                        <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importDataFile(event)">
+                    </label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="copyBackupCode()" class="py-2 px-3 rounded-xl bg-thai-leafSoft text-thai-leaf font-semibold text-xs hover:bg-emerald-100 transition flex items-center justify-center gap-1.5 active:scale-95">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> คัดลอกรหัส
+                    </button>
+                    <button onclick="togglePasteBox()" class="py-2 px-3 rounded-xl bg-stone-100 text-thai-woodDark font-semibold text-xs hover:bg-stone-200 transition flex items-center justify-center gap-1.5 active:scale-95">
+                        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> วางรหัสสำรอง
+                    </button>
+                </div>
+                <!-- Hidden Paste Box -->
+                <div id="paste-sync-box" class="hidden pt-2 border-t border-stone-100 space-y-2">
+                    <textarea id="sync-code-input" rows="2" placeholder="วางรหัสข้อมูลที่ได้จากอีกเครื่องที่นี่..." class="w-full text-[11px] p-2 rounded-xl border border-stone-200 bg-thai-cream focus:border-thai-leaf focus:outline-none"></textarea>
+                    <button onclick="importFromCode()" class="w-full py-1.5 rounded-xl bg-thai-leaf text-white text-xs font-semibold hover:bg-thai-leafLight transition">
+                        ยืนยันนำเข้าข้อมูล
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <button onclick="loadSampleData()" class="w-full py-2.5 rounded-xl bg-thai-leafSoft text-thai-leaf font-semibold text-sm hover:bg-thai-leaf/20 transition">
+                    โหลดข้อมูลตัวอย่าง (7 วัน)
+                </button>
+                <button onclick="resetOtherColumnsKeepImportExport()" class="w-full py-2.5 rounded-xl bg-amber-100 text-amber-900 font-semibold text-sm hover:bg-amber-200 transition border border-amber-200">
+                    รีเซ็ตคอลัมน์เป็น 0 (เก็บนำเข้า/นำออก)
+                </button>
+                <button onclick="clearAllData()" class="w-full py-2.5 rounded-xl bg-thai-redSoft text-thai-redText font-semibold text-sm hover:bg-red-200 transition">
+                    ล้างข้อมูลทั้งหมด
+                </button>
+                <button onclick="closeResetModal()" class="w-full py-2.5 rounded-xl bg-stone-200/70 text-stone-600 font-semibold text-sm mt-1">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cost Bill Modal (บิลต้นทุน) -->
+    <div id="cost-bill-modal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'cost-bill-modal')">
+        <div class="bg-thai-cream w-full max-w-md rounded-t-[2rem] sm:rounded-3xl p-5 shadow-2xl animate-slide-up border-t-4 border-amber-700">
+            <div class="w-12 h-1.5 bg-stone-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-thai-woodDark flex items-center gap-2">
+                    <span>🧾</span> บิลต้นทุน (<span id="cost-bill-period">วันนี้</span>)
+                </h3>
+                <button onclick="closeCostBillModal()" class="p-2 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-dashed border-stone-300 shadow-sm space-y-3">
+                <div class="text-center border-b border-dashed border-stone-200 pb-2">
+                    <p class="font-bold text-thai-woodDark text-sm">เรือนกระท่อม • สรุปบิลต้นทุน</p>
+                    <p id="cost-bill-date" class="text-[11px] text-stone-400"></p>
+                </div>
+
+                <div id="cost-bill-items" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs">
+                    <!-- Populated by JS -->
+                </div>
+
+                <div class="border-t border-dashed border-stone-200 pt-2.5 space-y-1 text-xs">
+                    <div class="flex justify-between text-amber-800">
+                        <span>รวมนำเข้า (สต็อก)</span>
+                        <span id="cost-bill-import" class="font-semibold">฿0</span>
+                    </div>
+                    <div class="flex justify-between text-thai-redText">
+                        <span>รวมค่าใช้จ่ายอื่น</span>
+                        <span id="cost-bill-other" class="font-semibold">฿0</span>
+                    </div>
+                    <div class="flex justify-between text-thai-woodDark font-bold text-sm pt-1.5 border-t border-stone-200">
+                        <span>รวมต้นทุนทั้งหมด</span>
+                        <span id="cost-bill-total">฿0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-4">
+                <button onclick="copyCostBillText()" class="py-3 rounded-2xl bg-thai-leaf hover:bg-thai-leafLight text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition shadow-sm">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>คัดลอก</span>
+                </button>
+                <button onclick="printCostBill()" class="py-3 rounded-2xl bg-thai-wood hover:bg-thai-woodDark text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition shadow-sm">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>ปริ้นท์</span>
+                </button>
+                <button onclick="closeCostBillModal()" class="py-3 rounded-2xl bg-stone-200/80 hover:bg-stone-300 text-stone-700 font-bold text-xs sm:text-sm active:scale-95 transition">
+                    ปิด
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add New Column / Item Modal -->
+    <div id="add-column-modal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'add-column-modal')">
+        <div class="bg-thai-cream w-full max-w-md rounded-t-[2rem] sm:rounded-3xl p-5 shadow-2xl animate-slide-up border-t-4 border-thai-leaf">
+            <div class="w-12 h-1.5 bg-stone-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-thai-woodDark flex items-center gap-2">
+                    <span>➕</span> เพิ่มคอลัมน์ / รายการใหม่
+                </h3>
+                <button onclick="closeAddColumnModal()" class="p-2 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-medium text-stone-600 mb-1 block">เลือกหมวดหมู่</label>
+                    <select id="new-col-cat" class="w-full px-3 py-2.5 rounded-xl bg-white border border-stone-200 focus:border-thai-leaf focus:outline-none text-sm"></select>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-stone-600 mb-1 block">ชื่อคอลัมน์ / ชื่อสินค้า</label>
+                    <input type="text" id="new-col-name" placeholder="เช่น น้ำต้มสูตรใหม่, ใบสดคัดเกรด..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-stone-200 focus:border-thai-leaf focus:outline-none text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-xs font-medium text-stone-600 mb-1 block">ราคาเริ่มต้น (บาท)</label>
+                        <input type="number" id="new-col-price" value="0" min="0" class="w-full px-3 py-2.5 rounded-xl bg-white border border-stone-200 focus:border-thai-leaf focus:outline-none text-sm font-bold text-thai-woodDark">
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-stone-600 mb-1 block">หน่วยนับ</label>
+                        <input type="text" id="new-col-unit" value="ชิ้น" placeholder="กก. / ขวด / ชิ้น" class="w-full px-3 py-2.5 rounded-xl bg-white border border-stone-200 focus:border-thai-leaf focus:outline-none text-sm">
+                    </div>
+                </div>
+            </div>
+            <button onclick="saveNewColumn()" class="w-full mt-5 bg-thai-leaf hover:bg-thai-leafLight text-white font-bold py-3.5 rounded-2xl shadow-lg active:scale-95 transition">
+                เพิ่มคอลัมน์ลงตะกร้า
+            </button>
+        </div>
+    </div>
+
+    <!-- Members Management Modal (ระบบสมาชิก & แต้มสะสม) -->
+    <div id="members-modal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'members-modal')">
+        <div class="bg-thai-cream w-full max-w-md rounded-t-[2rem] sm:rounded-3xl p-5 shadow-2xl animate-slide-up border-t-4 border-thai-gold max-h-[90vh] flex flex-col">
+            <div class="w-12 h-1.5 bg-stone-300 rounded-full mx-auto mb-3 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-thai-woodDark flex items-center gap-2">
+                    <span>👥</span> ระบบสมาชิก (<span id="members-count">0</span>)
+                </h3>
+                <button onclick="closeMembersModal()" class="p-2 rounded-full bg-stone-200/70 hover:bg-stone-300 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Add Member Form -->
+            <div class="bg-white rounded-2xl p-3 border border-stone-200/80 shadow-sm space-y-2 mb-3">
+                <p class="text-[11px] font-semibold text-thai-wood">สมัครสมาชิกใหม่</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" id="member-name-input" placeholder="ชื่อสมาชิก / ชื่อเล่น" class="w-full px-3 py-2 rounded-xl bg-thai-cream border border-stone-200 text-xs focus:border-thai-leaf focus:outline-none">
+                    <input type="tel" id="member-phone-input" placeholder="เบอร์โทรศัพท์ (ถ้ามี)" class="w-full px-3 py-2 rounded-xl bg-thai-cream border border-stone-200 text-xs focus:border-thai-leaf focus:outline-none">
+                </div>
+                <button onclick="addNewMember()" class="w-full py-2 rounded-xl bg-thai-leaf hover:bg-thai-leafLight text-white text-xs font-bold active:scale-95 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>เพิ่มสมาชิก</span>
+                </button>
+            </div>
+
+            <!-- Search Member -->
+            <div class="mb-2.5">
+                <input type="text" id="member-search-input" oninput="renderMembersList()" placeholder="🔍 ค้นหาชื่อหรือเบอร์โทร..." class="w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs focus:border-thai-leaf focus:outline-none">
+            </div>
+
+            <!-- Members List -->
+            <div id="members-list" class="space-y-2 overflow-y-auto flex-1 pr-1 min-h-[120px] max-h-64">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 0. ความปลอดภัยของข้อมูล
+        // ==========================================
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        // คัดเฉพาะรายการที่เป็นข้อมูลจริง บังคับ id และตัวเลขให้ปลอดภัย
+        function cleanList(list) {
+            if (!Array.isArray(list)) return [];
+            return list.filter(x => x && typeof x === 'object' && !Array.isArray(x)).map((x, i) => {
+                const o = { ...x };
+                o.id = String(o.id ?? '').replace(/[^\w-]/g, '') || 'id_' + Date.now() + '_' + i;
+                ['amount', 'qty', 'price', 'points', 'timestamp'].forEach(k => {
+                    if (k in o) o[k] = Number.isFinite(Number(o[k])) ? Number(o[k]) : 0;
+                });
+                ['name', 'unit', 'emoji', 'phone'].forEach(k => { if (k in o) o[k] = String(o[k] ?? ''); });
+                return o;
+            });
+        }
+
+        // ==========================================
+        // 1. Data Catalog (หมวดหมู่สินค้า & รายจ่าย ร้านกระท่อม)
+        // ==========================================
+        const CATEGORIES = [
+            { id: 'leaves', name: 'ใบกระท่อมสด', icon: '🌿', type: 'income' },
+            { id: 'drinks', name: 'น้ำกระท่อม', icon: '🧪', type: 'income' },
+            { id: 'mixers', name: 'ยาแก้ไอ/น้ำอัดลม', icon: '🥤', type: 'income' },
+            { id: 'snacks', name: 'เบ็ดเตล็ด/ของกินเล่น', icon: '🍿', type: 'income' },
+            { id: 'expenses', name: 'ต้นทุน/รายจ่าย', icon: '💸', type: 'expense' },
+        ];
+
+        const PRODUCTS_STORAGE_KEY = 'kratom_thaihouse_products_v2_test';
+
+        const DEFAULT_PRODUCTS = [];
+
+        let PRODUCTS = [];
+        try {
+            const savedProducts = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+            PRODUCTS = savedProducts ? cleanList(JSON.parse(savedProducts)) : DEFAULT_PRODUCTS.map(p => ({ ...p }));
+        } catch (e) {
+            PRODUCTS = DEFAULT_PRODUCTS.map(p => ({ ...p }));
+        }
+
+        function saveProductsToStorage() {
+            try {
+                localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(PRODUCTS));
+                if (typeof window.pushProductsToCloud === 'function') {
+                    window.pushProductsToCloud(PRODUCTS);
+                }
+            } catch (e) {
+                console.error('Error saving products', e);
+            }
+        }
+
+        function resetCatalogToZero() {
+            askConfirm('ตั้งราคาสินค้าทุกรายการเป็น 0?', () => {
+                PRODUCTS = PRODUCTS.map(p => ({ ...p, price: 0 }));
+                saveProductsToStorage();
+                renderProducts();
+                showToast('รีเซ็ตราคาตะกร้าหมวดหมู่สินค้าเป็น ฿0 ทั้งหมดแล้ว');
+            });
+        }
+
+        function openAddColumnModal() {
+            const catSelect = document.getElementById('new-col-cat');
+            catSelect.innerHTML = CATEGORIES.map(c => `<option value="${c.id}" ${c.id === activeCategory ? 'selected' : ''}>${c.icon} ${c.name}</option>`).join('');
+            document.getElementById('new-col-name').value = '';
+            document.getElementById('new-col-price').value = 0;
+            document.getElementById('new-col-unit').value = 'ชิ้น';
+            document.getElementById('add-column-modal').classList.remove('hidden');
+        }
+
+        function closeAddColumnModal() {
+            document.getElementById('add-column-modal').classList.add('hidden');
+        }
+
+        function saveNewColumn() {
+            const catId = document.getElementById('new-col-cat').value;
+            const name = document.getElementById('new-col-name').value.trim();
+            const price = parseFloat(document.getElementById('new-col-price').value) || 0;
+            const unit = document.getElementById('new-col-unit').value.trim() || 'ชิ้น';
+            if (!name) {
+                showToast('กรุณากรอกชื่อคอลัมน์ / ชื่อสินค้า');
+                return;
+            }
+            const catObj = CATEGORIES.find(c => c.id === catId);
+            PRODUCTS.push({
+                id: 'col_' + Date.now(),
+                cat: catId,
+                name: name,
+                price: price,
+                unit: unit,
+                emoji: catObj ? catObj.icon : '📦',
+                type: catObj ? catObj.type : 'income'
+            });
+            saveProductsToStorage();
+            activeCategory = catId;
+            renderCategoryTabs();
+            renderProducts();
+            closeAddColumnModal();
+            showToast(`เพิ่มคอลัมน์ "${name}" เรียบร้อยแล้ว`);
+        }
+
+        const STORAGE_KEY = 'kratom_thaihouse_transactions_v2_test';
+
+        // State
+        let transactions = [];
+        let activeCategory = 'leaves';
+        let currentView = 'daily'; // 'daily' or 'weekly'
+        let selectedProduct = null;
+        let customType = 'income';
+        let profitChartInstance = null;
+
+        // ==========================================
+        // 2. Initialization
+        // ==========================================
+        window.onload = function () {
+            lucide.createIcons();
+            updateDateHeader();
+            loadFromStorage();
+            renderCategoryTabs();
+            renderProducts();
+            updateDashboard();
+        };
+
+        function updateDateHeader() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date-label').innerText = now.toLocaleDateString('th-TH', options);
+        }
+
+        // Helper: YYYY-MM-DD in local time
+        function getDateKey(dateObj = new Date()) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatCurrency(num) {
+            return '฿' + Number(num).toLocaleString('th-TH');
+        }
+
+        // ==========================================
+        // 3. LocalStorage Persistence
+        // ==========================================
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    transactions = cleanList(JSON.parse(raw));
+                } else {
+                    // Start fresh with 0 / empty transactions
+                    transactions = [];
+                    saveToStorage();
+                }
+            } catch (e) {
+                console.error('Error loading storage', e);
+                transactions = [];
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+                if (typeof window.pushTransactionsToCloud === 'function') {
+                    window.pushTransactionsToCloud(transactions);
+                }
+            } catch (e) {
+                console.error('Error saving storage', e);
+            }
+        }
+
+        function generateSampleTransactions() {
+            const list = [];
+            const now = new Date();
+            // Create last 7 days realistic mock data
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(now);
+                d.setDate(d.getDate() - i);
+                const dateKey = getDateKey(d);
+                const baseTime = d.getTime();
+
+                list.push(
+                    { id: 's_' + i + '_1', name: 'น้ำต้มขวดใหญ่ (1.5L)', qty: 4 + (i % 4), amount: (4 + (i % 4)) * 80, type: 'income', emoji: '🍾', dateKey, timestamp: baseTime - 3600000 },
+                    { id: 's_' + i + '_2', name: 'ใบสด 1 กิโล', qty: 2 + (i % 2), amount: (2 + (i % 2)) * 200, type: 'income', emoji: '📦', dateKey, timestamp: baseTime - 1800000 },
+                    { id: 's_' + i + '_3', name: 'ยาแก้ไอ/น้ำหวาน', qty: 3, amount: 210, type: 'income', emoji: '💊', dateKey, timestamp: baseTime - 900000 },
+                    { id: 's_' + i + '_4', name: 'ซื้อวัตถุดิบ/ใบสด', qty: 1, amount: 300 + (i % 3) * 50, type: 'expense', emoji: '🌿', dateKey, timestamp: baseTime - 400000 }
+                );
+            }
+            return list.sort((a, b) => b.timestamp - a.timestamp);
+        }
+
+        // ==========================================
+        // 4. Category & Horizontal Product Carousels
+        // ==========================================
+        function renderCategoryTabs() {
+            const container = document.getElementById('category-tabs');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = cat.id === activeCategory;
+                const activeClasses = cat.type === 'expense'
+                    ? 'bg-thai-redText text-white shadow-md border-thai-redText'
+                    : 'bg-thai-leaf text-white shadow-md border-thai-leaf';
+                const inactiveClasses = 'bg-white text-thai-woodDark border-stone-200 hover:bg-stone-50';
+
+                return `
+                    <button onclick="selectCategory('${cat.id}')" class="snap-start shrink-0 px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${isActive ? activeClasses : inactiveClasses}">
+                        <span class="text-base">${cat.icon}</span>
+                        <span>${cat.name}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(catId) {
+            activeCategory = catId;
+            renderCategoryTabs();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const container = document.getElementById('product-carousel');
+            const items = PRODUCTS.filter(p => p.cat === activeCategory);
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="w-full bg-white/70 border border-dashed border-stone-300 rounded-3xl p-5 text-center text-stone-400 text-xs">
+                        ยังไม่มีรายการในหมวดหมู่นี้ กดปุ่ม <span class="font-semibold text-thai-leaf">"+ เพิ่มคอลัมน์ใหม่"</span> เพื่อเพิ่มสินค้าได้เลย
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map(p => {
+                const isExpense = p.type === 'expense';
+                const borderColor = isExpense ? 'border-red-100 hover:border-thai-redText/40' : 'border-stone-200 hover:border-thai-leaf/50';
+                const btnBg = isExpense ? 'bg-thai-redText hover:bg-red-700' : 'bg-thai-leaf hover:bg-thai-leafLight';
+
+                return `
+                    <div onclick="openItemModal('${p.id}')" class="snap-start shrink-0 w-36 sm:w-40 bg-white rounded-3xl p-3.5 border ${borderColor} shadow-thai flex flex-col justify-between cursor-pointer active:scale-95 transition-all group relative">
+                        <button onclick="event.stopPropagation(); deleteProductItem('${p.id}')" class="absolute top-2 right-2 p-1 rounded-full bg-stone-100 hover:bg-thai-redSoft text-stone-400 hover:text-thai-redText transition" title="ลบรายการนี้">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <div>
+                            <div class="w-11 h-11 rounded-2xl bg-thai-cream flex items-center justify-center text-2xl mb-2.5 border border-stone-100 group-hover:scale-105 transition">
+                                ${esc(p.emoji)}
+                            </div>
+                            <h3 class="text-xs sm:text-sm font-bold text-thai-woodDark leading-tight line-clamp-2 min-h-[2.2rem]">${esc(p.name)}</h3>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-stone-100 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-bold ${isExpense ? 'text-thai-redText' : 'text-thai-leaf'}">฿${p.price}</span>
+                                <span class="text-[10px] text-stone-400">/${esc(p.unit)}</span>
+                            </div>
+                            <div class="w-7 h-7 rounded-full ${btnBg} text-white flex items-center justify-center shadow-sm">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function deleteProductItem(id) {
+            const item = PRODUCTS.find(p => p.id === id);
+            if (!item) return;
+            askConfirm(`ลบสินค้า "${item.name}" ?`, () => {
+                PRODUCTS = PRODUCTS.filter(p => p.id !== id);
+                saveProductsToStorage();
+                renderProducts();
+                showToast('ลบรายการออกจากหมวดหมู่แล้ว');
+            });
+        }
+
+        // ==========================================
+        // 5. Product Modal with Slider
+        // ==========================================
+        function openItemModal(productId) {
+            selectedProduct = PRODUCTS.find(p => p.id === productId);
+            if (!selectedProduct) return;
+
+            const isExpense = selectedProduct.type === 'expense';
+            const cat = CATEGORIES.find(c => c.id === selectedProduct.cat);
+
+            document.getElementById('modal-emoji').innerText = selectedProduct.emoji;
+            document.getElementById('modal-category').innerText = cat ? cat.name : '';
+            document.getElementById('modal-category').className = `text-[11px] font-medium px-2 py-0.5 rounded-full ${isExpense ? 'bg-thai-redSoft text-thai-redText' : 'bg-thai-leafSoft text-thai-leaf'}`;
+            document.getElementById('modal-title').innerText = selectedProduct.name;
+            document.getElementById('modal-unit-price').innerText = `฿${selectedProduct.price}`;
+            document.getElementById('modal-unit-name').innerText = selectedProduct.unit;
+            document.getElementById('modal-custom-price').value = selectedProduct.price;
+
+            const slider = document.getElementById('modal-qty-slider');
+            slider.value = 1;
+            slider.className = isExpense ? 'thai-slider expense-slider' : 'thai-slider';
+
+            const saveBtn = document.getElementById('modal-save-btn');
+            const totalEl = document.getElementById('modal-total-price');
+            const modalContent = document.getElementById('item-modal-content');
+
+            if (isExpense) {
+                saveBtn.className = 'flex-1 bg-thai-redText hover:bg-red-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg active:scale-95 transition flex items-center justify-center gap-2';
+                totalEl.className = 'text-2xl font-bold text-thai-redText';
+                modalContent.classList.remove('border-thai-leaf');
+                modalContent.classList.add('border-thai-redText');
+            } else {
+                saveBtn.className = 'flex-1 bg-thai-leaf hover:bg-thai-leafLight text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg active:scale-95 transition flex items-center justify-center gap-2';
+                totalEl.className = 'text-2xl font-bold text-thai-leaf';
+                modalContent.classList.remove('border-thai-redText');
+                modalContent.classList.add('border-thai-leaf');
+            }
+
+            updateModalCalculation();
+            document.getElementById('item-modal').classList.remove('hidden');
+        }
+
+        function adjustModalQty(delta) {
+            const slider = document.getElementById('modal-qty-slider');
+            let val = parseInt(slider.value, 10) + delta;
+            if (val < 1) val = 1;
+            if (val > 50) val = 50;
+            slider.value = val;
+            updateModalCalculation();
+        }
+
+        function updateModalCalculation() {
+            const qty = parseInt(document.getElementById('modal-qty-slider').value, 10) || 1;
+            const unitPrice = parseFloat(document.getElementById('modal-custom-price').value) || 0;
+            const total = qty * unitPrice;
+
+            document.getElementById('modal-qty-display').innerText = qty;
+            document.getElementById('modal-total-price').innerText = formatCurrency(total);
+        }
+
+        function confirmSaveItem() {
+            if (!selectedProduct) return;
+            const qty = parseInt(document.getElementById('modal-qty-slider').value, 10) || 1;
+            const unitPrice = parseFloat(document.getElementById('modal-custom-price').value) || 0;
+            const amount = qty * unitPrice;
+
+            if (amount <= 0) {
+                showToast('กรุณาระบุราคาให้มากกว่า 0');
+                return;
+            }
+
+            const newTx = {
+                id: 'tx_' + Date.now(),
+                name: selectedProduct.name,
+                qty: qty,
+                amount: amount,
+                type: selectedProduct.type,
+                emoji: selectedProduct.emoji,
+                dateKey: getDateKey(),
+                timestamp: Date.now()
+            };
+
+            transactions.unshift(newTx);
+            saveToStorage();
+            closeItemModal();
+            updateDashboard();
+            showToast(`บันทึก "${newTx.name}" x${qty} แล้ว`);
+        }
+
+        function closeItemModal() {
+            document.getElementById('item-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 6. Custom Transaction Modal
+        // ==========================================
+        function openCustomModal() {
+            document.getElementById('custom-name').value = '';
+            document.getElementById('custom-amount').value = '';
+            setCustomType('income');
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeCustomModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        function setCustomType(type) {
+            customType = type;
+            const btnInc = document.getElementById('custom-type-income');
+            const btnExp = document.getElementById('custom-type-expense');
+
+            if (type === 'income') {
+                btnInc.className = 'py-2.5 rounded-xl text-sm font-bold transition bg-thai-leaf text-white shadow-sm';
+                btnExp.className = 'py-2.5 rounded-xl text-sm font-bold transition text-stone-600';
+            } else {
+                btnExp.className = 'py-2.5 rounded-xl text-sm font-bold transition bg-thai-redText text-white shadow-sm';
+                btnInc.className = 'py-2.5 rounded-xl text-sm font-bold transition text-stone-600';
+            }
+        }
+
+        function saveCustomTransaction() {
+            const name = document.getElementById('custom-name').value.trim() || (customType === 'income' ? 'รายรับอื่นๆ' : 'รายจ่ายอื่นๆ');
+            const amount = parseFloat(document.getElementById('custom-amount').value);
+
+            if (!amount || amount <= 0) {
+                showToast('กรุณากรอกจำนวนเงินให้ถูกต้อง');
+                return;
+            }
+
+            const newTx = {
+                id: 'tx_' + Date.now(),
+                name: name,
+                qty: 1,
+                amount: amount,
+                type: customType,
+                emoji: customType === 'income' ? '💰' : '🧾',
+                dateKey: getDateKey(),
+                timestamp: Date.now()
+            };
+
+            transactions.unshift(newTx);
+            saveToStorage();
+            closeCustomModal();
+            updateDashboard();
+            showToast(`บันทึกรายการ "${name}" แล้ว`);
+        }
+
+        // ==========================================
+        // 7. Dashboard, KPIs & Chart.js
+        // ==========================================
+        function switchView(view) {
+            currentView = view;
+            const tabDaily = document.getElementById('tab-daily');
+            const tabWeekly = document.getElementById('tab-weekly');
+
+            if (view === 'daily') {
+                tabDaily.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-thai-leaf text-white shadow-sm';
+                tabWeekly.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-thai-wood hover:bg-stone-200/50';
+            } else {
+                tabWeekly.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-thai-leaf text-white shadow-sm';
+                tabDaily.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-thai-wood hover:bg-stone-200/50';
+            }
+            updateDashboard();
+        }
+
+        function getFilteredTransactions() {
+            if (currentView === 'daily') {
+                const todayKey = getDateKey();
+                return transactions.filter(t => t.dateKey === todayKey);
+            } else {
+                // Last 7 days including today
+                const validKeys = new Set();
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    validKeys.add(getDateKey(d));
+                }
+                return transactions.filter(t => validKeys.has(t.dateKey));
+            }
+        }
+
+        function updateDashboard() {
+            const filtered = getFilteredTransactions();
+
+            const income = filtered.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const importCost = filtered.filter(isImportTx).reduce((sum, t) => sum + t.amount, 0);
+            const otherExpense = filtered.filter(t => t.type === 'expense' && !isImportTx(t)).reduce((sum, t) => sum + t.amount, 0);
+            const profit = income - importCost - otherExpense;
+
+            document.getElementById('kpi-import').innerText = formatCurrency(importCost);
+            document.getElementById('kpi-income').innerText = formatCurrency(income);
+            document.getElementById('kpi-expense').innerText = formatCurrency(otherExpense);
+            document.getElementById('kpi-profit').innerText = formatCurrency(profit);
+
+            const headerImportEl = document.getElementById('header-import');
+            const headerExportEl = document.getElementById('header-export');
+            const headerRemainingEl = document.getElementById('header-remaining');
+            if (headerImportEl) headerImportEl.innerText = formatCurrency(importCost);
+            if (headerExportEl) headerExportEl.innerText = formatCurrency(income);
+            if (headerRemainingEl) headerRemainingEl.innerText = formatCurrency(income - importCost);
+
+            // อัปเดตกล่องสูตรคำนวณและตรวจสอบความตรงกันของยอด
+            const stockRemain = income - importCost;
+            const totalCost = importCost + otherExpense;
+            const netByFormula = income - totalCost;
+            const isMatched = (netByFormula === profit);
+
+            const formulaSoldEl = document.getElementById('formula-sold');
+            const formulaStockEl = document.getElementById('formula-stock-remain');
+            const formulaNetEl = document.getElementById('formula-net-check');
+            const formulaEqEl = document.getElementById('formula-equation-text');
+            const formulaBadgeEl = document.getElementById('formula-match-badge');
+
+            if (formulaSoldEl) formulaSoldEl.innerText = formatCurrency(income);
+            if (formulaStockEl) formulaStockEl.innerText = formatCurrency(stockRemain);
+            if (formulaNetEl) formulaNetEl.innerText = formatCurrency(netByFormula);
+            if (formulaEqEl) {
+                formulaEqEl.innerHTML = `
+                    <p>• <strong>สูตรกำไรสุทธิ:</strong> ขายออก ${formatCurrency(income)} − (นำเข้า ${formatCurrency(importCost)} + ค่าใช้จ่าย ${formatCurrency(otherExpense)}) = <strong>${formatCurrency(netByFormula)}</strong></p>
+                    <p>• <strong>ส่วนต่าง:</strong> ขายออก ${formatCurrency(income)} − นำเข้า ${formatCurrency(importCost)} = <strong>${formatCurrency(stockRemain)}</strong></p>
+                `;
+            }
+            if (formulaBadgeEl) {
+                if (isMatched) {
+                    formulaBadgeEl.innerText = '✅ ยอดสุทธิตรงกัน';
+                    formulaBadgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-thai-leafSoft text-thai-leaf border border-thai-leaf/20';
+                } else {
+                    formulaBadgeEl.innerText = '⚠️ ยอดไม่ตรงกัน';
+                    formulaBadgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-thai-redSoft text-thai-redText border border-red-200';
+                }
+            }
+
+            renderStockLatest();
+            renderChart(importCost, income, otherExpense, profit);
+            renderHistoryList(filtered);
+        }
+
+        function formatCount(t) {
+            return `${Number(t.amount).toLocaleString('th-TH')}${t.unit ? ' ' + t.unit : ''}`;
+        }
+
+        // จำนวนคงเหลือล่าสุดที่นับไว้ของแต่ละรายการ
+        function renderStockLatest() {
+            const latest = new Map();
+            [...transactions]
+                .filter(t => t.type === 'remaining')
+                .sort((a, b) => b.timestamp - a.timestamp)
+                .forEach(t => { if (!latest.has(t.name)) latest.set(t.name, t); });
+            document.getElementById('stock-latest').innerText = [...latest.values()]
+                .map(t => `${t.name.replace(/^คงเหลือ:\s*/, '')}: ${formatCount(t)}`)
+                .join(' • ');
+        }
+
+        function renderChart(importCost, income, otherExpense, profit) {
+            const canvas = document.getElementById('profitChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (profitChartInstance) {
+                profitChartInstance.destroy();
+            }
+            const subtitleEl = document.getElementById('chart-subtitle');
+
+            if (currentView === 'daily') {
+                if (subtitleEl) subtitleEl.innerText = 'เปรียบเทียบนำเข้า ขายออก ค่าใช้จ่าย และบวกกำไรวันนี้';
+                profitChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['นำเข้า', 'ขายออก', 'ค่าใช้จ่าย', 'บวกกำไร'],
+                        datasets: [{
+                            data: [importCost, income, otherExpense, profit],
+                            backgroundColor: ['#B45309', '#2D5A3F', '#B9382C', '#D4A359'],
+                            borderRadius: 10,
+                            barThickness: 32,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => ` ฿${Number(ctx.raw).toLocaleString('th-TH')}`
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: '#E5DEC9', borderDash: [4, 4] },
+                                ticks: { font: { family: 'Prompt', size: 10 }, color: '#78716C' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { font: { family: 'Prompt', size: 11, weight: '500' }, color: '#4A2E16' }
+                            }
+                        }
+                    }
+                });
+            } else {
+                if (subtitleEl) subtitleEl.innerText = 'แนวโน้มรายรับ-รายจ่าย และกำไรย้อนหลัง 7 วัน';
+                const labels = [];
+                const incData = [];
+                const expData = [];
+                const profData = [];
+
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    const key = getDateKey(d);
+                    labels.push(d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric' }));
+
+                    const dayTxs = transactions.filter(t => t.dateKey === key);
+                    const dayInc = dayTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+                    const dayExp = dayTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+                    incData.push(dayInc);
+                    expData.push(dayExp);
+                    profData.push(dayInc - dayExp);
+                }
+
+                profitChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: 'รายรับ', data: incData, backgroundColor: '#2D5A3F', borderRadius: 5 },
+                            { label: 'รายจ่าย', data: expData, backgroundColor: '#B9382C', borderRadius: 5 },
+                            { label: 'กำไร', data: profData, type: 'line', borderColor: '#D4A359', backgroundColor: '#D4A359', tension: 0.35, borderWidth: 2.5, pointRadius: 3 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { boxWidth: 10, font: { family: 'Prompt', size: 10 }, color: '#4A2E16' }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: '#E5DEC9', borderDash: [4, 4] },
+                                ticks: { font: { family: 'Prompt', size: 9 }, color: '#78716C' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { font: { family: 'Prompt', size: 9 }, color: '#4A2E16' }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 8. History List & Deletion
+        // ==========================================
+        function renderHistoryList(items) {
+            const list = document.getElementById('transaction-list');
+            document.getElementById('history-count').innerText = `(${items.length})`;
+
+            if (items.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-8 text-stone-400">
+                        <p class="text-3xl mb-2">🍃</p>
+                        <p class="text-xs">ยังไม่มีรายการในช่วงเวลานี้</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = items.map(tx => {
+                const isInc = tx.type === 'income';
+                const isRem = tx.type === 'remaining';
+                const timeStr = new Date(tx.timestamp).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                const dateStr = tx.dateKey === getDateKey() ? 'วันนี้' : new Date(tx.timestamp).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+                const amountClass = isInc ? 'text-thai-leaf' : (isRem ? 'text-sky-700' : 'text-thai-redText');
+                const sign = isInc ? '+' : (isRem ? '' : '-');
+
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-thai-cream/70 border border-stone-200/60 hover:bg-thai-cream transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 shrink-0 rounded-xl bg-white border border-stone-200/80 flex items-center justify-center text-xl shadow-xs">
+                                ${esc(tx.emoji)}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-semibold text-thai-woodDark truncate">
+                                    ${esc(tx.name)} ${tx.qty > 1 ? `<span class="text-xs font-normal text-stone-500">x${tx.qty}</span>` : ''}
+                                </p>
+                                <p class="text-[10px] text-stone-400">${dateStr} • ${timeStr} น.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0 ml-2">
+                            <span class="text-sm font-bold ${amountClass}">
+                                ${isRem ? 'เหลือ ' + esc(formatCount(tx)) : sign + formatCurrency(tx.amount)}
+                            </span>
+                            <button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-thai-redText hover:bg-thai-redSoft transition" title="ลบรายการ">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function deleteTransaction(id) {
+            const item = transactions.find(t => t.id === id);
+            if (!item) return;
+            askConfirm(`ลบ "${item.name}" ?`, () => {
+                transactions = transactions.filter(t => t.id !== id);
+                saveToStorage();
+                updateDashboard();
+                showToast('ลบรายการเรียบร้อย');
+            });
+        }
+
+        // ==========================================
+        // 9. Reset / Utility Helpers
+        // ==========================================
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+            document.getElementById('backup-code-output').classList.add('hidden');
+        }
+        function loadSampleData() {
+            askConfirm('ข้อมูลตัวอย่างจะเขียนทับรายการจริงทั้งหมด (ถ้าเปิดซิงค์ จะทับทุกเครื่อง) ทำต่อไหม?', () => {
+                transactions = generateSampleTransactions();
+                saveToStorage();
+                closeResetModal();
+                updateDashboard();
+                showToast('โหลดข้อมูลตัวอย่าง 7 วันแล้ว');
+            });
+        }
+        function resetOtherColumnsKeepImportExport() {
+            askConfirm('ลบรายการอื่นทั้งหมด เหลือเฉพาะนำเข้า/นำออก/คงเหลือ?', () => {
+                transactions = transactions.filter(t => {
+                    const n = t.name || '';
+                    return n.includes('นำเข้า') || n.includes('ขายหน้าร้าน') || n.includes('นำออก') || t.type === 'remaining';
+                });
+                saveToStorage();
+                closeResetModal();
+                updateDashboard();
+                showToast('รีเซ็ตคอลัมน์อื่นเป็น ฿0 แล้ว (เก็บนำเข้า/นำออกไว้)');
+            });
+        }
+        function clearAllData() {
+            askConfirm('ล้างรายการรับ-จ่ายทั้งหมด? กู้คืนไม่ได้ (ถ้าเปิดซิงค์ จะลบทุกเครื่อง)', () => {
+                transactions = [];
+                saveToStorage();
+                closeResetModal();
+                updateDashboard();
+                showToast('ล้างข้อมูลทั้งหมดเรียบร้อย');
+            });
+        }
+
+        // ==========================================
+        // 9.5 Cost Bill Modal (บิลต้นทุน)
+        // ==========================================
+        function openCostBillModal() {
+            const filtered = getFilteredTransactions();
+            const expenseItems = filtered.filter(t => t.type === 'expense');
+            const importTotal = expenseItems.filter(isImportTx).reduce((s, t) => s + t.amount, 0);
+            const otherTotal = expenseItems.filter(t => !isImportTx(t)).reduce((s, t) => s + t.amount, 0);
+            const grandTotal = importTotal + otherTotal;
+
+            document.getElementById('cost-bill-period').innerText = currentView === 'daily' ? 'รายวัน' : '7 วัน';
+            document.getElementById('cost-bill-date').innerText = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('cost-bill-import').innerText = formatCurrency(importTotal);
+            document.getElementById('cost-bill-other').innerText = formatCurrency(otherTotal);
+            document.getElementById('cost-bill-total').innerText = formatCurrency(grandTotal);
+
+            const container = document.getElementById('cost-bill-items');
+            if (expenseItems.length === 0) {
+                container.innerHTML = `<p class="text-center text-stone-400 py-6">ยังไม่มีรายการต้นทุนในช่วงเวลานี้</p>`;
+            } else {
+                container.innerHTML = expenseItems.map(t => `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-stone-700 truncate">${esc(t.emoji)} ${esc(t.name)} ${t.qty > 1 ? `<span class="text-stone-400">x${t.qty}</span>` : ''}</span>
+                        <span class="font-semibold text-thai-woodDark shrink-0">${formatCurrency(t.amount)}</span>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('cost-bill-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCostBillModal() {
+            document.getElementById('cost-bill-modal').classList.add('hidden');
+        }
+
+        function copyCostBillText() {
+            const filtered = getFilteredTransactions();
+            const expenseItems = filtered.filter(t => t.type === 'expense');
+            const importTotal = expenseItems.filter(isImportTx).reduce((s, t) => s + t.amount, 0);
+            const otherTotal = expenseItems.filter(t => !isImportTx(t)).reduce((s, t) => s + t.amount, 0);
+            const grandTotal = importTotal + otherTotal;
+
+            const periodLabel = currentView === 'daily' ? 'รายวัน' : 'รายสัปดาห์ (7 วัน)';
+            const lines = [
+                `🧾 บิลต้นทุน เรือนกระท่อม (${periodLabel})`,
+                `วันที่: ${new Date().toLocaleDateString('th-TH')}`,
+                `--------------------`
+            ];
+            if (expenseItems.length === 0) {
+                lines.push('ไม่มีรายการต้นทุน');
+            } else {
+                expenseItems.forEach(t => {
+                    lines.push(`${t.name}${t.qty > 1 ? ' x' + t.qty : ''} : ${formatCurrency(t.amount)}`);
+                });
+            }
+            lines.push(
+                `--------------------`,
+                `รวมนำเข้า (สต็อก): ${formatCurrency(importTotal)}`,
+                `รวมค่าใช้จ่ายอื่น: ${formatCurrency(otherTotal)}`,
+                `รวมต้นทุนทั้งหมด: ${formatCurrency(grandTotal)}`
+            );
+
+            try {
+                const temp = document.createElement('textarea');
+                temp.value = lines.join('\n');
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                showToast('คัดลอกบิลต้นทุนเรียบร้อย!');
+            } catch (e) {
+                showToast('คัดลอกบิลไม่สำเร็จ');
+            }
+        }
+
+        function backupData() {
+            return { version: 3, transactions, products: PRODUCTS, members: MEMBERS, exportedAt: Date.now() };
+        }
+
+        function exportDataFile() {
+            const url = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 2)], { type: 'application/json' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `kratom_shop_backup_${getDateKey()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('สั่งดาวน์โหลดไฟล์สำรองแล้ว');
+        }
+
+        // แสดงรหัสให้กดค้างคัดลอกเอง ใช้ได้แม้เบราว์เซอร์ปิดกั้นการดาวน์โหลด/คลิปบอร์ด
+        function showBackupCode() {
+            const box = document.getElementById('backup-code-output');
+            box.value = JSON.stringify(backupData());
+            box.classList.remove('hidden');
+            box.focus();
+            box.select();
+            showToast('เลือกรหัสแล้ว กดคัดลอก แล้วเก็บไว้ในแชทหรือโน้ต');
+        }
+
+        function restoreData(raw) {
+            let parsed;
+            try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+            const list = Array.isArray(parsed) ? parsed : parsed && parsed.transactions;
+            if (!Array.isArray(list)) {
+                showToast('ข้อมูลสำรองไม่ถูกต้อง');
+                return;
+            }
+            askConfirm(`แทนที่ข้อมูลในเครื่องนี้ด้วยข้อมูลสำรอง (${list.length} รายการ) ?`, () => {
+                transactions = cleanList(list);
+                saveToStorage();
+                if (Array.isArray(parsed.products)) {
+                    PRODUCTS = cleanList(parsed.products);
+                    saveProductsToStorage();
+                }
+                if (Array.isArray(parsed.members)) {
+                    MEMBERS = cleanList(parsed.members);
+                    saveMembersToStorage();
+                }
+                renderProducts();
+                updateDashboard();
+                document.getElementById('sync-code-input').value = '';
+                document.getElementById('paste-sync-box').classList.add('hidden');
+                closeResetModal();
+                showToast('กู้คืนข้อมูลสำเร็จ');
+            });
+        }
+
+        function importDataFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                restoreData(e.target.result);
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function togglePasteBox() {
+            document.getElementById('paste-sync-box').classList.toggle('hidden');
+        }
+
+        function importFromCode() {
+            const raw = document.getElementById('sync-code-input').value.trim();
+            if (!raw) {
+                showToast('กรุณาวางรหัสข้อมูลก่อน');
+                return;
+            }
+            restoreData(raw);
+        }
+        function closeModalOnBackdrop(event, modalId) {
+            if (event.target.id === modalId) {
+                document.getElementById(modalId).classList.add('hidden');
+            }
+        }
+        let confirmAction = null;
+        function askConfirm(msg, action) {
+            confirmAction = action;
+            document.getElementById('confirm-msg').innerText = msg;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        function answerConfirm(ok) {
+            const action = confirmAction;
+            confirmAction = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+            if (ok && action) action();
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2200);
+        }
+
+        // Instant Print Report
+        function printReport() {
+            showToast('กำลังเปิดหน้าต่างสั่งปริ้นท์...');
+            setTimeout(() => {
+                window.print();
+            }, 150);
+        }
+
+        // Print Cost Bill in a clean thermal-friendly layout
+        function printCostBill() {
+            const filtered = getFilteredTransactions();
+            const expenseItems = filtered.filter(t => t.type === 'expense');
+            const importTotal = expenseItems.filter(isImportTx).reduce((s, t) => s + t.amount, 0);
+            const otherTotal = expenseItems.filter(t => !isImportTx(t)).reduce((s, t) => s + t.amount, 0);
+            const grandTotal = importTotal + otherTotal;
+            const periodLabel = currentView === 'daily' ? 'รายวัน' : 'รายสัปดาห์ (7 วัน)';
+
+            const win = window.open('', '_blank', 'width=420,height=640');
+            if (!win) {
+                window.print();
+                return;
+            }
+            const rowsHtml = expenseItems.length === 0
+                ? '<tr><td colspan="2" style="text-align:center;color:#78716c;padding:12px 0;">ไม่มีรายการต้นทุน</td></tr>'
+                : expenseItems.map(t => `
+                    <tr>
+                        <td style="padding:4px 0;border-bottom:1px dashed #e7e5e4;">${esc(t.name)}${t.qty > 1 ? ' x' + t.qty : ''}</td>
+                        <td style="padding:4px 0;border-bottom:1px dashed #e7e5e4;text-align:right;font-weight:600;">${formatCurrency(t.amount)}</td>
+                    </tr>
+                `).join('');
+
+            win.document.write(`
+                <!DOCTYPE html>
+                <html lang="th">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>บิลต้นทุน เรือนกระท่อม</title>
+                    <style>
+                        body { font-family: 'Prompt', sans-serif; padding: 16px; color: #1c1917; max-width: 340px; margin: 0 auto; }
+                        h2 { margin: 0; font-size: 16px; text-align: center; }
+                        p.sub { margin: 4px 0 12px; font-size: 11px; text-align: center; color: #57534e; }
+                        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+                        .summary { margin-top: 12px; padding-top: 8px; border-top: 1px dashed #a8a29e; font-size: 12px; }
+                        .row { display: flex; justify-content: space-between; margin: 4px 0; }
+                        .total { font-size: 14px; font-weight: 700; margin-top: 6px; padding-top: 6px; border-top: 1px solid #44403c; }
+                    </style>
+                </head>
+                <body>
+                    <h2>🧾 บิลต้นทุน เรือนกระท่อม</h2>
+                    <p class="sub">${periodLabel} • ${new Date().toLocaleString('th-TH')}</p>
+                    <table>${rowsHtml}</table>
+                    <div class="summary">
+                        <div class="row"><span>รวมนำเข้า (สต็อก)</span><span>${formatCurrency(importTotal)}</span></div>
+                        <div class="row"><span>รวมค่าใช้จ่ายอื่น</span><span>${formatCurrency(otherTotal)}</span></div>
+                        <div class="row total"><span>รวมต้นทุนทั้งหมด</span><span>${formatCurrency(grandTotal)}</span></div>
+                    </div>
+                    <script>window.onload = function(){ window.print(); };<\/script>
+                </body>
+                </html>
+            `);
+            win.document.close();
+        }
+
+        // Toggle quick input box in header when checkbox is toggled
+        function toggleHeaderQuickBox(kind) {
+            const isImport = kind === 'import';
+            const checkEl = document.getElementById(isImport ? 'check-header-import' : 'check-header-export');
+            const boxEl = document.getElementById(isImport ? 'quick-box-import' : 'quick-box-export');
+            if (checkEl && boxEl) {
+                boxEl.classList.toggle('hidden', !checkEl.checked);
+            }
+        }
+
+        function isImportTx(t) {
+            const n = t.name || '';
+            return t.type === 'expense' && (n.startsWith('นำเข้า') || /สต็อก|ต้นทุน|ซื้อใบสด|ซื้อวัตถุดิบ/.test(n));
+        }
+
+        // แยกชื่อ ยอดเงิน และจำนวนนับ ออกจากข้อความที่พิมพ์หรือพูด
+        const UNIT_PATTERN = '(?:กิโลกรัม|กิโล|กก\\.?|โล|ขีด|กรัม|ขวด|มัด|ถุง|แก้ว|กระป๋อง|ชิ้น|ซอง|แพ็ค|ลัง|ลิตร|มล\\.?|ml|kg|L)';
+        function parseQuickText(rawText, isCount) {
+            const text = rawText.replace(/(\d),(?=\d{3})/g, '$1');
+            const nums = [...text.matchAll(/\d+(\.\d+)?/g)].map(m => {
+                const before = text.slice(0, m.index);
+                const after = text.slice(m.index + m[0].length);
+                const unit = after.match(new RegExp('^\\s*(' + UNIT_PATTERN + ')', 'i'));
+                return {
+                    value: parseFloat(m[0]), start: m.index, end: m.index + m[0].length,
+                    unit: unit ? unit[1] : '',
+                    unitEnd: m.index + m[0].length + (unit ? unit[0].length : 0),
+                    isMoney: /฿\s*$/.test(before) || /^\s*บาท/.test(after)
+                };
+            });
+            // ยอดเงิน: เลขที่มี ฿/บาท ก่อน ถ้าไม่มีใช้เลขตัวสุดท้ายที่ไม่ได้ตามด้วยหน่วยนับ
+            // รายการคงเหลือ: เป็นจำนวนนับ ใช้เลขตัวสุดท้าย
+            const pick = isCount
+                ? nums[nums.length - 1]
+                : (nums.filter(n => n.isMoney).pop() || nums.filter(n => !n.unit).pop());
+            let label = text;
+            if (pick) label = text.slice(0, pick.start) + ' ' + text.slice(isCount ? pick.unitEnd : pick.end);
+            label = label.replace(/บาท|฿/g, '').replace(/\s+/g, ' ').trim();
+            return { amount: pick ? pick.value : 0, unit: isCount && pick ? pick.unit : '', label };
+        }
+
+        // Save quick Import (สต็อก) or Export (ขายหน้าร้าน) from header
+        // รองรับทั้งตัวอักษร (ชื่อสินค้า) และตัวเลข (จำนวนเงิน) เช่น "ใบสด 250" หรือ "250"
+        function saveHeaderQuickTx(kind) {
+            const isImport = kind === 'import';
+            const isRemaining = kind === 'remaining';
+            const inputId = isImport ? 'quick-import-input' : (isRemaining ? 'quick-remaining-input' : 'quick-export-input');
+            const inputEl = document.getElementById(inputId);
+            const rawText = inputEl.value.trim();
+
+            if (!rawText) {
+                showToast(isImport ? 'กรุณากรอกชื่อสินค้าหรือยอดนำเข้า' : (isRemaining ? 'กรุณากรอกรายการคงเหลือ' : 'กรุณากรอกชื่อสินค้าหรือยอดขายหน้าร้าน'));
+                inputEl.focus();
+                return;
+            }
+
+            const parsed = parseQuickText(rawText, isRemaining);
+            const amount = parsed.amount;
+            const labelText = parsed.label;
+
+            const prefixLabel = isImport ? 'นำเข้า' : (isRemaining ? 'คงเหลือ' : 'ขายหน้าร้าน');
+            const defaultName = isImport ? 'นำเข้าสินค้า (สต็อก)' : (isRemaining ? 'รายการคงเหลือ' : 'นำออกสินค้า (ขายหน้าร้าน)');
+            const txName = labelText ? `${prefixLabel}: ${labelText}` : defaultName;
+
+            const hasNumber = /\d/.test(rawText);
+            if (isRemaining ? !hasNumber : amount <= 0) {
+                showToast(isRemaining ? 'กรุณาใส่จำนวนคงเหลือ เช่น ใบสด 5 กิโล' : 'กรุณาใส่ยอดเงิน เช่น ใบสด 2 กิโล 400 บาท');
+                inputEl.focus();
+                return;
+            }
+
+            const newTx = {
+                id: 'tx_' + Date.now(),
+                name: txName,
+                qty: 1,
+                amount: amount,
+                type: isImport ? 'expense' : (isRemaining ? 'remaining' : 'income'),
+                emoji: isImport ? '📦' : (isRemaining ? '⚖️' : '🏪'),
+                dateKey: getDateKey(),
+                timestamp: Date.now()
+            };
+            if (isRemaining) newTx.unit = parsed.unit;
+
+            transactions.unshift(newTx);
+            saveToStorage();
+            inputEl.value = '';
+            updateDashboard();
+            const valueText = isRemaining ? formatCount(newTx) : formatCurrency(amount);
+            showToast(`บันทึก "${newTx.name}" ${valueText} แล้ว`);
+            speakTTS(`บันทึก ${labelText || prefixLabel} ${isRemaining ? valueText : amount + ' บาท'} เรียบร้อยครับ`);
+        }
+
+        // ==========================================
+        // 10. Voice Input (Microphone) & Speech
+        // ==========================================
+        let activeRecognition = null;
+        let audioUnlocked = false;
+
+        // ปลดล็อกระบบเสียงบนโทรศัพท์มือถือเมื่อผู้ใช้แตะหน้าจอครั้งแรก
+        function unlockMobileAudio() {
+            if (audioUnlocked) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    const ctx = new AudioCtx();
+                    if (ctx.state === 'suspended') ctx.resume();
+                }
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.getVoices();
+                }
+                audioUnlocked = true;
+            } catch (e) {}
+        }
+        document.addEventListener('touchstart', unlockMobileAudio, { passive: true, once: true });
+        document.addEventListener('click', unlockMobileAudio, { passive: true, once: true });
+
+        function startVoiceInput(kind) {
+            unlockMobileAudio();
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('เบราว์เซอร์นี้ไม่รองรับการสั่งงานด้วยเสียง');
+                return;
+            }
+
+            if (activeRecognition) {
+                try { activeRecognition.stop(); } catch (e) {}
+            }
+
+            const isImport = kind === 'import';
+            const isRemaining = kind === 'remaining';
+            const btn = document.getElementById(isImport ? 'mic-btn-import' : (isRemaining ? 'mic-btn-remaining' : 'mic-btn-export'));
+            const inputEl = document.getElementById(isImport ? 'quick-import-input' : (isRemaining ? 'quick-remaining-input' : 'quick-export-input'));
+
+            const recognition = new SpeechRecognition();
+            activeRecognition = recognition;
+            recognition.lang = 'th-TH';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            btn.classList.add('animate-pulse', 'bg-red-500', 'text-white', 'border-red-300');
+            showToast(isImport ? 'กำลังฟังชื่อสินค้า/ยอดนำเข้า...' : (isRemaining ? 'กำลังฟังรายการคงเหลือ...' : 'กำลังฟังชื่อสินค้า/ยอดขายหน้าร้าน...'));
+
+            recognition.onresult = function (event) {
+                const transcript = event.results[0][0].transcript.trim();
+                if (transcript) {
+                    inputEl.value = transcript;
+                    showToast(`ได้ยิน: "${transcript}"`);
+                    saveHeaderQuickTx(kind);
+                } else {
+                    showToast('ไม่ได้ยินข้อความ กรุณาพูดใหม่อีกครั้ง');
+                }
+            };
+
+            recognition.onerror = function (event) {
+                console.error('Speech recognition error:', event.error);
+                showToast('ไม่สามารถรับเสียงได้ กรุณาตรวจสอบสิทธิ์ไมโครโฟน');
+            };
+
+            recognition.onend = function () {
+                btn.classList.remove('animate-pulse', 'bg-red-500', 'text-white', 'border-red-300');
+                activeRecognition = null;
+            };
+
+            try {
+                recognition.start();
+            } catch (e) {
+                btn.classList.remove('animate-pulse', 'bg-red-500', 'text-white', 'border-red-300');
+                showToast('เริ่มฟังเสียงไม่สำเร็จ');
+            }
+        }
+
+        function speakWithBrowserTTS(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'th-TH';
+                utter.rate = 1.0;
+                utter.volume = 1.0;
+                const voices = window.speechSynthesis.getVoices();
+                const thaiVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('th'));
+                if (thaiVoice) utter.voice = thaiVoice;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                console.warn('Browser TTS error:', e);
+            }
+        }
+
+        function speakTTS(text) {
+            speakWithBrowserTTS(text);
+        }
+
+        function readRemainingSummaryTTS() {
+            unlockMobileAudio();
+            const importText = document.getElementById('header-import')?.innerText || '฿0';
+            const exportText = document.getElementById('header-export')?.innerText || '฿0';
+            const remainingText = document.getElementById('header-remaining')?.innerText || '฿0';
+            const importVal = importText.replace(/[฿,]/g, '');
+            const exportVal = exportText.replace(/[฿,]/g, '');
+            const remainingVal = remainingText.replace(/[฿,]/g, '');
+            const msg = `สรุปรายการครับ นำเข้าสินค้า ${importVal} บาท นำออกขายหน้าร้าน ${exportVal} บาท ขายลบนำเข้า ${remainingVal} บาทครับ`;
+            showToast('กำลังอ่านสรุปยอดด้วยเสียง...');
+            speakTTS(msg);
+        }
+
+        // ==========================================
+        // 11. PWA Manifest & Install Prompt (Ready for APK)
+        // ==========================================
+        let deferredInstallPrompt = null;
+
+        (function initPWAManifest() {
+            try {
+                const iconDataUri = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232D5A3F'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='280'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E";
+                const manifest = {
+                    name: "เรือนกระท่อม - บันทึกรายรับรายจ่าย",
+                    short_name: "เรือนกระท่อม",
+                    description: "ระบบบันทึกรายรับ-รายจ่าย นำเข้า นำออก คงเหลือ และคำนวณกำไร",
+                    start_url: ".",
+                    display: "standalone",
+                    orientation: "portrait",
+                    background_color: "#F9F6F0",
+                    theme_color: "#2D5A3F",
+                    icons: [
+                        { src: iconDataUri, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                        { src: iconDataUri, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = manifestUrl;
+                document.head.appendChild(link);
+            } catch (e) {
+                console.warn('Manifest init skipped:', e);
+            }
+        })();
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) btn.classList.add('animate-pulse');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) btn.classList.remove('animate-pulse');
+            showToast('ติดตั้งแอปเรือนกระท่อมลงเครื่องแล้ว!');
+        });
+
+        async function triggerInstallApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('กำลังติดตั้งแอปเรือนกระท่อม...');
+                }
+                deferredInstallPrompt = null;
+            } else {
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+                if (isIOS) {
+                    showToast('iOS: กดปุ่มแชร์ (Share) แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"');
+                } else {
+                    showToast('Android: กดเมนู ⋮ มุมขวาบน แล้วเลือก "ติดตั้งแอป" / "เพิ่มไปยังหน้าจอหลัก"');
+                }
+            }
+        }
+
+        // ==========================================
+        // 12. Members Management (ระบบสมาชิก & แต้มสะสม)
+        // ==========================================
+        const MEMBERS_STORAGE_KEY = 'kratom_thaihouse_members_v1_test';
+        let MEMBERS = [];
+        try {
+            const savedMembers = localStorage.getItem(MEMBERS_STORAGE_KEY);
+            MEMBERS = savedMembers ? cleanList(JSON.parse(savedMembers)) : [];
+        } catch (e) {
+            MEMBERS = [];
+        }
+
+        function saveMembersToStorage() {
+            try {
+                localStorage.setItem(MEMBERS_STORAGE_KEY, JSON.stringify(MEMBERS));
+                if (typeof window.pushMembersToCloud === 'function') {
+                    window.pushMembersToCloud(MEMBERS);
+                }
+            } catch (e) {
+                console.error('Error saving members', e);
+            }
+        }
+
+        function openMembersModal() {
+            renderMembersList();
+            document.getElementById('members-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeMembersModal() {
+            document.getElementById('members-modal').classList.add('hidden');
+        }
+
+        function addNewMember() {
+            const nameEl = document.getElementById('member-name-input');
+            const phoneEl = document.getElementById('member-phone-input');
+            const name = nameEl.value.trim();
+            const phone = phoneEl.value.trim();
+
+            if (!name) {
+                showToast('กรุณากรอกชื่อสมาชิก');
+                nameEl.focus();
+                return;
+            }
+
+            const newMember = {
+                id: 'mem_' + Date.now(),
+                name,
+                phone,
+                points: 0,
+                createdAt: Date.now()
+            };
+            MEMBERS.unshift(newMember);
+            saveMembersToStorage();
+            nameEl.value = '';
+            phoneEl.value = '';
+            renderMembersList();
+            showToast(`สมัครสมาชิก "${name}" เรียบร้อยแล้ว`);
+        }
+
+        function adjustMemberPoints(id, delta) {
+            const mem = MEMBERS.find(m => m.id === id);
+            if (!mem) return;
+            mem.points = Math.max(0, (mem.points || 0) + delta);
+            saveMembersToStorage();
+            renderMembersList();
+            showToast(`${delta > 0 ? 'เพิ่ม' : 'หัก'}แต้ม "${mem.name}" คงเหลือ ${mem.points} แต้ม`);
+        }
+
+        function deleteMember(id) {
+            const item = MEMBERS.find(m => m.id === id);
+            if (!item) return;
+            askConfirm(`ลบสมาชิก "${item.name}" และแต้มสะสม ?`, () => {
+                MEMBERS = MEMBERS.filter(m => m.id !== id);
+                saveMembersToStorage();
+                renderMembersList();
+                showToast('ลบข้อมูลสมาชิกแล้ว');
+            });
+        }
+
+        function renderMembersList() {
+            const listEl = document.getElementById('members-list');
+            const countEl = document.getElementById('members-count');
+            const query = (document.getElementById('member-search-input')?.value || '').trim().toLowerCase();
+
+            if (countEl) countEl.innerText = MEMBERS.length;
+            if (!listEl) return;
+
+            const filtered = query
+                ? MEMBERS.filter(m => (m.name || '').toLowerCase().includes(query) || (m.phone || '').includes(query))
+                : MEMBERS;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-stone-400 text-xs">ยังไม่มีรายชื่อสมาชิก</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(m => `
+                <div class="bg-white rounded-2xl p-3 border border-stone-200/80 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs sm:text-sm font-bold text-thai-woodDark truncate">${esc(m.name)}</p>
+                        <p class="text-[10px] text-stone-400">${esc(m.phone) || 'ไม่ระบุเบอร์'} • <span class="text-thai-leaf font-semibold">${m.points || 0} แต้ม</span></p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="adjustMemberPoints('${m.id}', -10)" class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-bold active:scale-95 transition">-10</button>
+                        <button onclick="adjustMemberPoints('${m.id}', 10)" class="px-2 py-1 rounded-lg bg-thai-leafSoft hover:bg-emerald-100 text-thai-leaf text-[10px] font-bold active:scale-95 transition">+10</button>
+                        <button onclick="deleteMember('${m.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-thai-redText hover:bg-thai-redSoft transition" title="ลบสมาชิก">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+    </script>
+
+    <!-- Firebase Real-Time Cloud Sync Module -->
+    
+<style>[id^="mic-btn-"],[onclick^="print"],[onclick="exportDataFile()"],[onclick^="copy"],#install-app-btn{display:none!important}</style>
+
+<!-- Firebase Cloud Sync -->
+<script>
+    const FB_CONFIG_KEY = 'kratom_firebase_config_test';
+    function saveFirebaseConfig() {
+        const raw = document.getElementById('fb-config').value;
+        const cfg = {};
+        ['apiKey', 'authDomain', 'projectId', 'appId'].forEach(k => {
+            const m = raw.match(new RegExp(k + '["\']?\\s*:\\s*["\']([^"\']+)["\']'));
+            if (m) cfg[k] = m[1];
+        });
+        if (!cfg.apiKey || !cfg.authDomain || !cfg.projectId || !cfg.appId) {
+            showToast('ข้อความตั้งค่าไม่ครบ ให้คัดลอก firebaseConfig ทั้งก้อน');
+            return;
+        }
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg));
+        location.reload();
+    }
+    function clearFirebaseConfig() {
+        askConfirm('ลบการตั้งค่า Firebase ในเครื่องนี้ ?', () => {
+            localStorage.removeItem(FB_CONFIG_KEY);
+            location.reload();
+        });
+    }
+    const SKIP_KEY = 'kratom_login_skip_test';
+    const SIGNED_KEY = 'kratom_signed_in_test';
+    function showLoginPage(on) {
+        document.getElementById('login-page').classList.toggle('hidden', !on);
+    }
+    function openLoginPage() {
+        closeResetModal();
+        showLoginPage(true);
+    }
+    function skipLogin() {
+        sessionStorage.setItem(SKIP_KEY, '1');
+        showLoginPage(false);
+    }
+    // เปิดแอปมา ถ้ายังไม่เคยล็อกอินให้แสดงหน้าล็อกอิน
+    if (!localStorage.getItem(SIGNED_KEY) && !sessionStorage.getItem(SKIP_KEY)) showLoginPage(true);
+    function setSyncStatus(text, badge) {
+        document.getElementById('sync-status').innerText = text;
+        document.getElementById('sync-badge').innerText = badge;
+    }
+</script>
+<script type="module">
+    const config = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
+    const show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+
+    async function start() {
+        show('sync-setup', false);
+        show('sync-reset', true);
+        setSyncStatus('กำลังเชื่อมต่อ...', '🔄 กำลังต่อ');
+        const base = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+        const [appSdk, authSdk, db] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(base + n + '.js')));
+        const app = appSdk.initializeApp(config);
+        const auth = authSdk.getAuth(app);
+        const store = db.getFirestore(app);
+
+        const sets = {
+            transactions: { get: () => transactions, set: v => { transactions = v.sort((a, b) => b.timestamp - a.timestamp); }, key: STORAGE_KEY },
+            products: { get: () => PRODUCTS, set: v => { PRODUCTS = v.sort((a, b) => a.id.localeCompare(b.id)); }, key: PRODUCTS_STORAGE_KEY },
+            members: { get: () => MEMBERS, set: v => { MEMBERS = v.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }, key: MEMBERS_STORAGE_KEY }
+        };
+        let stops = [];
+        let session = null;
+
+        // เทียบข้อมูลโดยไม่สนลำดับฟิลด์
+        const text = o => JSON.stringify(o, Object.keys(o).sort());
+
+        function connect(uid) {
+            const knownKey = 'kratom_sync_known_test_' + config.projectId + '_' + uid;
+            // known = สิ่งที่คลาวด์ยืนยันแล้ว, sending = สิ่งที่กำลังส่ง
+            const s = session = { known: JSON.parse(localStorage.getItem(knownKey) || '{}'), sending: new Map(), waiting: new Set(Object.keys(sets)) };
+            const remember = () => localStorage.setItem(knownKey, JSON.stringify(s.known));
+            const status = () => {
+                if (s !== session) return;
+                if (!navigator.onLine) setSyncStatus('ออฟไลน์ จะส่งข้อมูลเมื่อมีเน็ต', '⚠️ ออฟไลน์');
+                else if (s.sending.size || s.waiting.size) setSyncStatus('กำลังซิงค์...', '🔄 กำลังซิงค์');
+                else setSyncStatus('ซิงค์แล้ว', '☁️ ซิงค์แล้ว');
+            };
+            const fail = e => {
+                console.error(e);
+                setSyncStatus('ซิงค์ไม่สำเร็จ: ' + (e.code || e.message), '⚠️ ซิงค์ไม่ได้');
+            };
+
+            function push(name) {
+                const known = s.known[name] ||= {};
+                const local = new Map(sets[name].get().map(x => [x.id, text(x)]));
+                new Set([...Object.keys(known), ...local.keys(), ...[...s.sending.keys()].filter(k => k.startsWith(name + '/')).map(k => k.slice(name.length + 1))]).forEach(id => {
+                    const path = name + '/' + id;
+                    const value = local.get(id);
+                    const last = s.sending.has(path) ? s.sending.get(path) : known[id];
+                    if (value === last) return;
+                    s.sending.set(path, value);
+                    const ref = db.doc(store, 'shops_test', uid, name, id);
+                    (value === undefined ? db.deleteDoc(ref) : db.setDoc(ref, JSON.parse(value))).then(() => {
+                        if (s.sending.get(path) !== value) return;
+                        s.sending.delete(path);
+                        if (value === undefined) delete known[id]; else known[id] = value;
+                        remember();
+                        status();
+                    }, fail);
+                });
+                status();
+            }
+
+            window.pushTransactionsToCloud = () => push('transactions');
+            window.pushProductsToCloud = () => push('products');
+            window.pushMembersToCloud = () => push('members');
+
+            Object.keys(sets).forEach(name => {
+                push(name); // ส่งของที่ค้างในเครื่องก่อน แล้วค่อยรับจากคลาวด์
+                stops.push(db.onSnapshot(db.collection(store, 'shops_test', uid, name), { includeMetadataChanges: true }, snap => {
+                    if (snap.metadata.fromCache) return status(); // ยังไม่ได้คำตอบจากเซิร์ฟเวอร์ ห้ามทับของในเครื่อง
+                    const list = cleanList(snap.docs.map(d => d.data()));
+                    sets[name].set(list);
+                    localStorage.setItem(sets[name].key, JSON.stringify(sets[name].get()));
+                    if (!snap.metadata.hasPendingWrites) {
+                        s.known[name] = Object.fromEntries(list.map(x => [x.id, text(x)]));
+                        remember();
+                    }
+                    s.waiting.delete(name);
+                    updateDashboard();
+                    renderProducts();
+                    renderMembersList();
+                    status();
+                }, fail));
+            });
+            window.ononline = window.onoffline = status;
+        }
+
+        authSdk.onAuthStateChanged(auth, user => {
+            stops.forEach(stop => stop());
+            stops = [];
+            session = null;
+            delete window.pushTransactionsToCloud;
+            delete window.pushProductsToCloud;
+            delete window.pushMembersToCloud;
+            show('sync-login', !user);
+            show('sync-logout', !!user);
+            show('sync-open', !user);
+            if (user) localStorage.setItem(SIGNED_KEY, '1');
+            else localStorage.removeItem(SIGNED_KEY);
+            showLoginPage(!user && !sessionStorage.getItem(SKIP_KEY));
+            if (user) connect(user.uid);
+            else setSyncStatus('ยังไม่ได้เข้าสู่ระบบ', '🔒 ยังไม่ซิงค์');
+        });
+
+        window.syncSignIn = async () => {
+            const email = document.getElementById('sync-email').value.trim();
+            const pass = document.getElementById('sync-password');
+            try {
+                await authSdk.signInWithEmailAndPassword(auth, email, pass.value);
+                pass.value = '';
+            } catch (e) {
+                showToast('เข้าสู่ระบบไม่สำเร็จ ตรวจอีเมล รหัสผ่าน และการตั้งค่า');
+            }
+        };
+        window.syncSignOut = () => { sessionStorage.removeItem(SKIP_KEY); closeResetModal(); return authSdk.signOut(auth); };
+    }
+
+    if (config) {
+        const run = () => start().catch(e => {
+            console.error(e);
+            showLoginPage(false);
+            setSyncStatus('เชื่อมต่อไม่ได้ เปิดแอปใหม่เมื่อมีเน็ต', '⚠️ ออฟไลน์');
+        });
+        if (document.readyState === 'complete') run();
+        else window.addEventListener('load', run);
+    }
+</script>
+</body>
+</html>
